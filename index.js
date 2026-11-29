@@ -1254,6 +1254,10 @@ restore().then(() => {
   if (!E.DISCORD_TOKEN) return console.error("❌ Falta DISCORD_TOKEN: agrégalo en Render → Environment y vuelve a desplegar.");
   const partes = E.DISCORD_TOKEN.split(".").length;
   if (partes !== 3) console.error(`⚠️ El DISCORD_TOKEN no parece un token de bot: tiene ${E.DISCORD_TOKEN.length} caracteres y ${partes - 1} puntos (un token de bot tiene 2 puntos y unos 70 caracteres). ¿Pegaste el Client Secret o el Application ID? Cópialo de Discord Developer Portal → Bot → Reset Token.`);
+  fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: "Bot " + E.DISCORD_TOKEN } })
+    .then(async r => console.log(`Revisión del token (termina en …${E.DISCORD_TOKEN.slice(-4)}): Discord respondió ${r.status}` +
+      (r.ok ? ` · bot ${(await r.json()).username}` : r.status === 401 ? " · token no válido o ya reseteado" : "")))
+    .catch(e => console.error("Revisión del token: no se pudo consultar a Discord:", e.message));
   return bot.login(E.DISCORD_TOKEN).catch(e => { botError = e.message; console.error("❌ No se pudo conectar el bot a Discord (revisa DISCORD_TOKEN):", e.message); });
 }, e => {
   // Sin los datos guardados no se arranca: así nunca se guardan datos vacíos encima de los buenos. Render lo reinicia solo.
