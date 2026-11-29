@@ -31,6 +31,11 @@ const { Client, GatewayIntentBits, EmbedBuilder, ChannelType, ActionRowBuilder, 
   StringSelectMenuBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require("discord.js");
 
 const E = process.env;
+// Un token o secreto solo lleva letras, números, "-", "_" y "."; se quita lo demás (espacios, saltos de línea,
+// comillas, "Bot " delante), que se cuela al copiarlo desde el celular
+const limpiar = v => String(v || "").replace(/^\s*Bot\s+/i, "").replace(/[^A-Za-z0-9._-]/g, "");
+if (E.DISCORD_TOKEN) E.DISCORD_TOKEN = limpiar(E.DISCORD_TOKEN);
+if (E.CLIENT_SECRET) E.CLIENT_SECRET = limpiar(E.CLIENT_SECRET);
 // En el editor de Replit (botón Run) el bot NO se conecta a Discord ni guarda datos: solo la web publicada atiende
 // los comandos. Así nunca hay dos bots contestando con datos distintos. (Para probar en el editor: secreto BOT_EN_EDITOR=1)
 const EN_EDITOR = !!(E.REPL_ID || E.REPLIT_DEV_DOMAIN) && !E.REPLIT_DEPLOYMENT && E.BOT_EN_EDITOR !== "1";
@@ -1243,6 +1248,8 @@ app.listen(E.PORT || 3000, () => { console.log("Web en", E.BASE_URL); console.lo
 restore().then(() => {
   if (EN_EDITOR) return;
   if (!E.DISCORD_TOKEN) return console.error("❌ Falta DISCORD_TOKEN: agrégalo en Render → Environment y vuelve a desplegar.");
+  const partes = E.DISCORD_TOKEN.split(".").length;
+  if (partes !== 3) console.error(`⚠️ El DISCORD_TOKEN no parece un token de bot: tiene ${E.DISCORD_TOKEN.length} caracteres y ${partes - 1} puntos (un token de bot tiene 2 puntos y unos 70 caracteres). ¿Pegaste el Client Secret o el Application ID? Cópialo de Discord Developer Portal → Bot → Reset Token.`);
   return bot.login(E.DISCORD_TOKEN).catch(e => console.error("❌ No se pudo conectar el bot a Discord (revisa DISCORD_TOKEN):", e.message));
 }, e => {
   // Sin los datos guardados no se arranca: así nunca se guardan datos vacíos encima de los buenos. Render lo reinicia solo.
