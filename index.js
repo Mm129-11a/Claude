@@ -1188,7 +1188,7 @@ const DB_URL = E.SNAPSHOT_DATABASE_URL || E.DATABASE_URL;
 const pool = DB_URL ? new Pool({ connectionString: DB_URL, ssl: { rejectUnauthorized: false } }) : null;
 const TABLES = ["teams", "offers", "notices", "matches", "security_log", "staff_ratings", "staff_settings", "removed_teams"];
 const INSTANCE = crypto.randomBytes(8).toString("hex");
-let last = "", owned = true, saving = false, again = false;
+let last = "", owned = true, saving = false, again = false, restored = false; // restored: no se guarda nada hasta terminar de cargar
 async function restore() {
   if (EN_EDITOR) return console.log("🛑 Modo editor: el bot de Discord NO se conecta aquí. Solo funciona en la web publicada (Publishing → Republish).");
   if (!pool) return console.log("AVISO: sin DATABASE_URL, los datos se pierden al reiniciar.");
@@ -1215,7 +1215,7 @@ function lose() {
   setTimeout(() => process.exit(0), 1500);
 }
 async function save() {
-  if (!pool || !owned || EN_EDITOR) return;
+  if (!pool || !owned || EN_EDITOR || !restored) return;
   if (saving) { again = true; return; }
   saving = true;
   try {
@@ -1249,6 +1249,7 @@ if (E.RENDER_EXTERNAL_URL && E.KEEP_ALIVE !== "0") setInterval(() => {
 // La web se enciende al instante (Render la detecta en segundos); los datos y el bot se cargan justo después
 app.listen(E.PORT || 3000, () => { console.log("Web en", E.BASE_URL); console.log(">>> Agrega esto en Discord (OAuth2 > Redirects):", E.BASE_URL + "/auth/callback"); });
 restore().then(() => {
+  restored = true;
   if (EN_EDITOR) return;
   if (!E.DISCORD_TOKEN) return console.error("❌ Falta DISCORD_TOKEN: agrégalo en Render → Environment y vuelve a desplegar.");
   const partes = E.DISCORD_TOKEN.split(".").length;
