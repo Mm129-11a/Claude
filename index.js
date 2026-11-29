@@ -123,6 +123,11 @@ app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(express.json({ limit: "10kb" }));
 if (EN_EDITOR) app.use("/api", (req, res) => res.status(503).json({ e: "Vista del editor: la liga y el bot solo funcionan en la web publicada." }));
+// Mientras el bot se conecta (unos segundos al encender), la web avisa en vez de fallar
+const starting = (req, res, next) => guild ? next() : res.status(503).json({ e: E.DISCORD_TOKEN
+  ? "La liga se está encendiendo, recarga la página en unos segundos." : "Falta configurar el token del bot (DISCORD_TOKEN) en Render." });
+app.use("/api", starting);
+app.use("/auth/callback", starting);
 // Cada cambio hecho desde la web se guarda al momento en la base de datos externa
 app.use((req, res, next) => { if (req.method !== "GET") res.on("finish", saveSoon); next(); });
 app.use(session({
@@ -1218,4 +1223,14 @@ process.on("SIGTERM", () => save().catch(() => {}).finally(() => process.exit(0)
 if (E.RENDER_EXTERNAL_URL && E.KEEP_ALIVE !== "0") setInterval(() => {
   fetch(E.RENDER_EXTERNAL_URL + "/ping").catch(e => console.error("ping:", e.message));
 }, 10 * 60 * 1000).unref();
-restore().then(() => EN_EDITOR ? null : bot.login(E.DISCORD_TOKEN)).then(() => app.listen(E.PORT || 3000, () => { console.log("Web en", E.BASE_URL); console.log(">>> Agrega esto en Discord (OAuth2 > Redirects):", E.BASE_URL + "/auth/callback"); }));
+// La web se enciende al instante (Render la detecta en segundos); los datos y el bot se cargan justo después
+app.listen(E.PORT || 3000, () => { console.log("Web en", E.BASE_URL); console.log(">>> Agrega esto en Discord (OAuth2 > Redirects):", E.BASE_URL + "/auth/callback"); });
+restore().then(() => {
+  if (EN_EDITOR) return;
+  if (!E.DISCORD_TOKEN) return console.error("❌ Falta DISCORD_TOKEN: agrégalo en Render → Environment y vuelve a desplegar.");
+  return bot.login(E.DISCORD_TOKEN).catch(e => console.error("❌ No se pudo conectar el bot a Discord (revisa DISCORD_TOKEN):", e.message));
+}, e => {
+  // Sin los datos guardados no se arranca: así nunca se guardan datos vacíos encima de los buenos. Render lo reinicia solo.
+  console.error("❌ No se pudieron cargar los datos guardados:", e.message);
+  owned = false; process.exit(1);
+});
