@@ -205,8 +205,23 @@ document.addEventListener("click", async function(e){
 });
 })();
 `;
-app.get("/", (req, res) => res.type("html").send(PAGE.replace("</body>", "<script src=\"/extra.js\"></script>\n</body>")));
-app.get("/extra.js", (req, res) => res.type("application/javascript; charset=utf-8").send(EXTRA));
+// Página y script comprimidos una sola vez al arrancar (gzip) y guardados por el navegador: cargan mucho más rápido
+const VER = crypto.createHash("sha1").update(PAGE + EXTRA).digest("hex").slice(0, 12);
+const HOME = PAGE.replace("</body>", `<script src="/extra.js?v=${VER}"></script>\n</body>`);
+const HOME_GZ = require("zlib").gzipSync(HOME, { level: 9 }), EXTRA_GZ = require("zlib").gzipSync(EXTRA, { level: 9 });
+function sendStatic(req, res, type, body, gz, cache) {
+  const tag = `"${VER}"`;
+  res.setHeader("Content-Type", type); res.setHeader("Vary", "Accept-Encoding");
+  res.setHeader("ETag", tag); res.setHeader("Cache-Control", cache);
+  if (req.headers["if-none-match"] === tag) { res.statusCode = 304; return res.end(); }
+  const zip = /\bgzip\b/.test(req.headers["accept-encoding"] || "");
+  const out = zip ? gz : Buffer.from(body);
+  if (zip) res.setHeader("Content-Encoding", "gzip");
+  res.setHeader("Content-Length", out.length);
+  res.end(out);
+}
+app.get("/", (req, res) => sendStatic(req, res, "text/html; charset=utf-8", HOME, HOME_GZ, "no-cache"));
+app.get("/extra.js", (req, res) => sendStatic(req, res, "application/javascript; charset=utf-8", EXTRA, EXTRA_GZ, "public, max-age=604800"));
 
 // Inicio de sesión con Discord (OAuth2)
 app.get("/auth/login", (req, res) => {
