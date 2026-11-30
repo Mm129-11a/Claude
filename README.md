@@ -1,6 +1,9 @@
 # Elite Football League — web + bot de Discord
 
-Se publica en Render desde esta rama (`liga-dt`). Comando de inicio: `npm start`.
+Se publica desde esta rama (`liga-dt`).
+
+- **Northflank:** servicio combinado desde GitHub, rama `liga-dt`, build con el `Dockerfile`, puerto `3000` público (HTTP).
+- **Render:** comando de inicio `npm start`.
 
 ## Variables de entorno (Render → Environment)
 
@@ -11,5 +14,6 @@ Se publica en Render desde esta rama (`liga-dt`). Comando de inicio: `npm start`
 | `DATABASE_URL` | Base de datos Postgres (Neon) donde se guarda la liga. |
 | `SESSION_SECRET` | Clave fija para que las sesiones de la web no se cierren al reiniciar. |
 | `ANNOUNCE_CHANNEL_ID`, `TIMEZONE` | Canal de anuncios y zona horaria. |
+| `BASE_URL` | Dirección pública de la web (en Northflank, la que te da el servicio, sin `/` al final). |
 
-En Discord Developer Portal → OAuth2 → Redirects añade: `https://<tu-servicio>.onrender.com/auth/callback`
+En Discord Developer Portal → OAuth2 → Redirects añade: `<BASE_URL>/auth/callback`
