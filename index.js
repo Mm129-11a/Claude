@@ -1,6 +1,6 @@
 const DEF = {
   GUILD_ID: "1559396650009628755",
-  CLIENT_ID: "1553643215209631834",
+  CLIENT_ID: "1576690336263053542",
   DT_ROLE_ID: "1559396650169147460",
   TEAM_ROLE_IDS: "1561560492839936050,1570925203205263381,1570935847472074762,1572276791626834053,1573124197734154341,1574618239944753163,1575661056817111100,1575667474001567799",
   START_BUDGET: "15000000",
@@ -16,6 +16,11 @@ const DEF = {
   MAX_SQUAD: "16",
   PORT: "3000"
 };
+// El ID de la app sale del propio token del bot: si cambias de bot, no hay que tocar nada más
+try {
+  const id = Buffer.from(String(process.env.DISCORD_TOKEN || "").trim().replace(/^Bot\s+/i, "").split(".")[0], "base64").toString();
+  if (!process.env.CLIENT_ID && /^\d{17,20}$/.test(id)) process.env.CLIENT_ID = id;
+} catch {}
 Object.keys(DEF).forEach(k => { if (!process.env[k]) process.env[k] = DEF[k]; });
 const dom = (process.env.RAILWAY_PUBLIC_DOMAIN || process.env.REPLIT_DOMAINS || process.env.REPLIT_DEV_DOMAIN || "").split(",")[0];
 if (!process.env.BASE_URL && process.env.RENDER_EXTERNAL_URL) process.env.BASE_URL = process.env.RENDER_EXTERNAL_URL;
